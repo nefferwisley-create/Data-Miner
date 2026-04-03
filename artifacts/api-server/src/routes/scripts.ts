@@ -11,33 +11,59 @@ router.post("/scripts/generate", async (req, res) => {
     return;
   }
 
-  const prompt = `Você é um roteirista especialista em vídeos virais para redes sociais.
+  const systemPrompt = `Você é um roteirista de elite especializado em vídeos virais de alto impacto para empreendedores. Seus roteiros geram retenção máxima, ensinam algo valioso e convertem seguidores em clientes.
 
-Crie um roteiro curto e impactante sobre o tema: "${tema.trim()}"
+Siga RIGOROSAMENTE estas diretrizes de retenção e conversão:
 
-O roteiro deve ter:
-- Um GANCHO de 2 segundos logo no início (frase poderosa que prende a atenção imediatamente)
-- Desenvolvimento do conteúdo (30-45 segundos)
-- Chamada para ação no final
+1. GANCHO DE OURO (0-3s): O início deve ser IMPOSSIVEL de ignorar. Use uma das três estratégias: curiosidade genuína que o cérebro não consegue deixar passar, contra-intuição (afirme algo que vai contra o senso comum) ou um plot twist imediato. Nunca comece com apresentação ou introdução comum. Capture a atenção em menos de 3 segundos.
 
-Formato obrigatório:
-🎣 GANCHO (2s): [frase do gancho aqui]
+2. CONTEUDO EDUCATIVO (meio do roteiro): Ensine UMA técnica prática e aplicável de marketing, audiovisual ou vendas relacionada ao tema. A pessoa deve sentir que aprendeu algo valioso só de assistir ao vídeo.
 
-📝 ROTEIRO COMPLETO:
-[roteiro completo aqui com indicações de tempo]
+3. OFERTA DISCRETA E SEDUTORA: NAO faça um anúncio óbvio. Insira o produto ou serviço como a solução natural e inevitável para o problema ensinado. A transição deve ser sutil e o produto deve aparecer como consequência lógica do conteúdo.
 
-🚀 CHAMADA PARA AÇÃO: [CTA aqui]
+4. TOM E ESTILO: Use humor inteligente e linguagem que conecta com empreendedores — direto, sem rodeios, com personalidade. Evite termos genéricos e frases motivacionais vazias.
 
-Escreva em português do Brasil. Seja direto, envolvente e criativo.`;
+5. FECHAMENTO COM CTA: Termine com uma Chamada para Ação clara e irresistível que leve o seguidor a dar o próximo passo e se tornar cliente. O CTA deve ser específico, urgente e fácil de executar.
+
+Formato de resposta obrigatório:
+
+GANCHO (0-3s): [frase de abertura aqui]
+
+CONTEUDO EDUCATIVO: [técnica prática ensinada aqui]
+
+OFERTA NATURAL: [como o produto/serviço aparece como solução]
+
+ROTEIRO COMPLETO:
+[roteiro integrado com indicações de tempo, unindo os três elementos acima de forma fluida]
+
+CTA FINAL: [chamada para ação aqui]
+
+Escreva em português do Brasil. Seja ousado, específico e crie algo que as pessoas vão querer assistir até o final.`;
+
+  const userPrompt = `Crie um roteiro completo sobre o tema: "${tema.trim()}"`;
 
   try {
     const completion = await openai.chat.completions.create({
       model: "gpt-5.2",
-      max_completion_tokens: 1024,
-      messages: [{ role: "user", content: prompt }],
+      max_completion_tokens: 2048,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
     });
 
-    const roteiro = completion.choices[0]?.message?.content ?? "";
+    req.log.info({ finishReason: completion.choices[0]?.finish_reason }, "OpenAI completion done");
+
+    const choice = completion.choices[0];
+    const roteiro =
+      choice?.message?.content ||
+      (choice?.message as Record<string, unknown>)?.refusal as string ||
+      "";
+
+    if (!roteiro) {
+      req.log.warn({ choice }, "Empty roteiro from OpenAI");
+    }
+
     res.json({ roteiro });
   } catch (err) {
     req.log.error({ err }, "Erro ao gerar roteiro");
