@@ -4,6 +4,20 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Artifacts
+
+### Scene Editor (`artifacts/scene-editor`)
+- React + Vite app at `/`
+- Dark neon cyberpunk UI in Brazilian Portuguese
+- Two screens: Estúdio (SceneEditor) and Escrever (ScriptGenerator)
+- AI-powered script generation via `/api/scripts/generate` using OpenAI gpt-5.2
+- Veo 3 loading animation + success overlay on the SceneEditor screen
+
+### API Server (`artifacts/api-server`)
+- Express 5 server at `/api`
+- `POST /api/scripts/generate` — generates a video script with a 2-second hook using OpenAI
+- Uses `@workspace/integrations-openai-ai-server` for AI access (Replit AI Integrations, no user key needed)
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces
